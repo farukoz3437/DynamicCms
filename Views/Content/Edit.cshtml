@@ -1,0 +1,86 @@
+@model CmsPanel.ViewModels.ContentEntryViewModel
+@{
+    ViewData["Title"] = (Model.Id > 0 ? "İçerik Düzenle" : "Yeni İçerik") + " — " + Model.TableDisplayName;
+    var relationData = ViewBag.RelationData as Dictionary<int, List<(int Id, string Display)>> ?? new Dictionary<int, List<(int, string)>>();
+}
+
+<div class="page-header">
+    <h2>@ViewData["Title"]</h2>
+    <a href="/Content/Index?tableId=@Model.DynamicTableId" class="btn btn-ghost"><i class="bi bi-arrow-left"></i> Geri</a>
+</div>
+
+<form asp-action="@(Model.Id > 0 ? "Edit" : "Create")" asp-route-tableId="@Model.DynamicTableId" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+
+    @* Non-localizable fields *@
+    @{
+        var nonLocFields = Model.Fields.Where(f => !f.IsLocalizable).ToList();
+    }
+    @if (nonLocFields.Any())
+    {
+        <div class="card">
+            <div class="card-header"><h3>Genel Bilgiler</h3></div>
+            <div class="card-body">
+                @foreach (var field in nonLocFields)
+                {
+                    var existingVal = Model.FieldValues?.FirstOrDefault(v => v.DynamicFieldId == field.Id && v.LanguageId == null)?.Value;
+                    var key = $"field_{field.Id}";
+                    <div class="form-group">
+                        <label>@field.DisplayName @(field.IsRequired ? "*" : "")</label>
+                        @await Html.PartialAsync("_FieldInput", (field, key, existingVal, relationData))
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    @* Localizable fields — language tabs *@
+    @{
+        var locFields = Model.Fields.Where(f => f.IsLocalizable).ToList();
+    }
+    @if (locFields.Any() && Model.Languages.Any())
+    {
+        <div class="card" style="margin-top:1rem">
+            <div class="card-header"><h3>Çoklu Dil İçerikleri</h3></div>
+            <div class="card-body">
+                <div class="lang-tabs">
+                    @foreach (var lang in Model.Languages)
+                    {
+                        <button type="button" class="lang-tab @(lang.IsDefault ? "active" : "")" onclick="switchLangTab('@lang.Id')">
+                            @lang.Name (@lang.Code)
+                        </button>
+                    }
+                </div>
+                @foreach (var lang in Model.Languages)
+                {
+                    <div class="lang-panel @(lang.IsDefault ? "active" : "")" id="langPanel_@lang.Id">
+                        @foreach (var field in locFields)
+                        {
+                            var existingVal = Model.FieldValues?.FirstOrDefault(v => v.DynamicFieldId == field.Id && v.LanguageId == lang.Id)?.Value;
+                            var key = $"field_{field.Id}_lang_{lang.Id}";
+                            <div class="form-group">
+                                <label>@field.DisplayName @(field.IsRequired ? "*" : "")</label>
+                                @await Html.PartialAsync("_FieldInput", (field, key, existingVal, relationData))
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <div style="margin-top:1rem;display:flex;gap:0.5rem;">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Kaydet</button>
+        <a href="/Content/Index?tableId=@Model.DynamicTableId" class="btn btn-ghost">İptal</a>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+    function switchLangTab(langId) {
+        document.querySelectorAll('.lang-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.lang-panel').forEach(p => p.classList.remove('active'));
+        event.target.classList.add('active');
+        document.getElementById('langPanel_' + langId).classList.add('active');
+    }
+</script>
+}

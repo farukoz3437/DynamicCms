@@ -1,0 +1,64 @@
+@model List<CmsPanel.Models.Language>
+@{
+    ViewData["Title"] = "Diller";
+}
+
+<div class="page-header">
+    <h2>Diller</h2>
+    <a href="/Language/Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Yeni Dil</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Kod</th>
+                    <th>Ad</th>
+                    <th>Durum</th>
+                    <th>Varsayılan</th>
+                    <th>İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var lang in Model)
+                {
+                    <tr>
+                        <td><code>@lang.Code</code></td>
+                        <td>@lang.Name</td>
+                        <td>
+                            <form asp-action="ToggleActive" asp-route-id="@lang.Id" method="post" style="display:inline">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-xs @(lang.IsActive ? "btn-success" : "btn-ghost")">
+                                    @(lang.IsActive ? "Aktif" : "Pasif")
+                                </button>
+                            </form>
+                        </td>
+                        <td>
+                            @if (lang.IsDefault)
+                            {
+                                <span class="badge badge-success">Varsayılan</span>
+                            }
+                            else
+                            {
+                                <form asp-action="SetDefault" asp-route-id="@lang.Id" method="post" style="display:inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-xs btn-ghost">Varsayılan Yap</button>
+                                </form>
+                            }
+                        </td>
+                        <td>
+                            @if (!lang.IsDefault)
+                            {
+                                <form asp-action="Delete" asp-route-id="@lang.Id" method="post" style="display:inline" onsubmit="return confirm('Bu dili silmek istediğinize emin misiniz?')">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

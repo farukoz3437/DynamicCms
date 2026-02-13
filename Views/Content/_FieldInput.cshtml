@@ -1,0 +1,56 @@
+@model (CmsPanel.ViewModels.DynamicFieldViewModel field, string key, string? existingVal, Dictionary<int, List<(int Id, string Display)>> relationData)
+@{
+    var field = Model.field;
+    var key = Model.key;
+    var existingVal = Model.existingVal;
+    var relationData = Model.relationData;
+}
+
+@switch (field.FieldType)
+{
+    case CmsPanel.Models.Enums.FieldType.Text:
+        <input type="text" name="@key" value="@existingVal" class="form-control" @(field.IsRequired ? "required" : "") />
+        break;
+
+    case CmsPanel.Models.Enums.FieldType.Number:
+        <input type="number" name="@key" value="@existingVal" class="form-control" step="any" @(field.IsRequired ? "required" : "") />
+        break;
+
+    case CmsPanel.Models.Enums.FieldType.Image:
+        if (!string.IsNullOrEmpty(existingVal))
+        {
+            <div style="margin-bottom:0.5rem">
+                <img src="@existingVal" style="height:80px;border-radius:6px" />
+                <input type="hidden" name="@(key)_existing" value="@existingVal" />
+            </div>
+        }
+        <input type="file" name="@key" class="form-control" accept="image/*" />
+        break;
+
+    case CmsPanel.Models.Enums.FieldType.OneToOne:
+        var oneToOneItems = relationData.ContainsKey(field.Id)
+     ? relationData[field.Id]
+     : new List<(int Id, string Display)>();
+        <select name="@key" class="form-control">
+            <option value="">Seçiniz</option>
+            @foreach (var item in oneToOneItems)
+            {
+                <option value="@item.Id" selected="@(existingVal == item.Id.ToString())">@item.Display</option>
+            }
+        </select>
+        break;
+
+    case CmsPanel.Models.Enums.FieldType.OneToMany:
+        var oneToManyItems = relationData.ContainsKey(field.Id)
+      ? relationData[field.Id]
+      : new List<(int Id, string Display)>();
+        var selectedIds = existingVal?.Split(',').Select(s => s.Trim()).ToList() ?? new List<string>();
+        <select name="@key" class="form-control" multiple style="min-height:100px">
+            @foreach (var item in oneToManyItems)
+            {
+                <option value="@item.Id" selected="@selectedIds.Contains(item.Id.ToString())">@item.Display</option>
+            }
+        </select>
+        <small class="form-hint">Birden fazla seçim için Ctrl tuşuna basılı tutun</small>
+        break;
+}

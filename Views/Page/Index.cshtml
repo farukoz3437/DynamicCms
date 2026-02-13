@@ -1,0 +1,67 @@
+@model List<CmsPanel.Models.Page>
+@{
+    ViewData["Title"] = "Sayfalar";
+}
+
+<div class="page-header">
+    <h2>Sayfalar</h2>
+    <a href="/Page/Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Yeni Sayfa</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        @if (Model.Any())
+        {
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Sayfa Adı</th>
+                        <th>Slug</th>
+                        <th>Component Sayısı</th>
+                        <th>Durum</th>
+                        <th>Oluşturulma</th>
+                        <th>İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var pageModel in Model)
+                    {
+                        <tr>
+                            <td>@pageModel.Name</td>
+                            <td><code>/@pageModel.Slug</code></td>
+                            <td><span class="badge">@pageModel.PageComponents.Count</span></td>
+                            <td>
+                                @if (pageModel.IsPublished)
+                                {
+                                    <span class="badge badge-success">Yayında</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-warning">Taslak</span>
+                                }
+                            </td>
+                            <td>@pageModel.CreatedAt.ToString("dd.MM.yyyy")</td>
+                            <td>
+                                <div class="action-buttons">
+                                    <a href="/Page/Edit/@pageModel.Id" class="btn btn-sm btn-primary" title="Page Builder"><i class="bi bi-puzzle"></i></a>
+                                    <form asp-action="Delete" asp-route-id="@pageModel.Id" method="post" style="display:inline" onsubmit="return confirm('Silmek istediğinize emin misiniz?')">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="bi bi-file-earmark-richtext"></i>
+                <p>Henüz sayfa oluşturulmadı</p>
+                <a href="/Page/Create" class="btn btn-primary">İlk Sayfayı Oluştur</a>
+            </div>
+        }
+    </div>
+</div>

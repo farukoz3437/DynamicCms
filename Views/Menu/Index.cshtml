@@ -1,0 +1,89 @@
+@model List<CmsPanel.Models.MenuItem>
+@{
+    ViewData["Title"] = "Menü Yönetimi";
+}
+
+<div class="page-header">
+    <h2>Menü Yönetimi</h2>
+    <a href="/Menu/Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Yeni Menü Öğesi</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        @if (Model.Any())
+        {
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>İkon</th>
+                        <th>Başlık</th>
+                        <th>Bağlantı</th>
+                        <th>Roller</th>
+                        <th>Sıra</th>
+                        <th>İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td><i class="bi @(item.Icon ?? "bi-file-text")"></i></td>
+                            <td><strong>@item.Title</strong></td>
+                            <td>
+                                @if (item.Page != null) { <span class="badge">Sayfa: @item.Page.Name</span> }
+                                else if (item.DynamicTable != null) { <span class="badge">Tablo: @item.DynamicTable.DisplayName</span> }
+                                else { <code>@item.Url</code> }
+                            </td>
+                            <td>
+                                @foreach (var mr in item.MenuItemRoles)
+                                {
+                                    <span class="badge badge-info">@mr.Role.Name</span>
+                                }
+                            </td>
+                            <td>@item.SortOrder</td>
+                            <td>
+                                <div class="action-buttons">
+                                    <a href="/Menu/Edit/@item.Id" class="btn btn-sm btn-primary"><i class="bi bi-pencil"></i></a>
+                                    <form asp-action="Delete" asp-route-id="@item.Id" method="post" style="display:inline" onsubmit="return confirm('Silmek?')">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        @if (item.Children != null)
+                        {
+                            @foreach (var child in item.Children)
+                            {
+                                <tr style="background:var(--bg-secondary)">
+                                    <td style="padding-left:2rem"><i class="bi @(child.Icon ?? "bi-file-text")"></i></td>
+                                    <td style="padding-left:2rem">↳ @child.Title</td>
+                                    <td>—</td>
+                                    <td>—</td>
+                                    <td>@child.SortOrder</td>
+                                    <td>
+                                        <div class="action-buttons">
+                                            <a href="/Menu/Edit/@child.Id" class="btn btn-sm btn-primary"><i class="bi bi-pencil"></i></a>
+                                            <form asp-action="Delete" asp-route-id="@child.Id" method="post" style="display:inline" onsubmit="return confirm('Silmek?')">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="bi bi-menu-button-wide"></i>
+                <p>Henüz menü öğesi eklenmedi</p>
+                <a href="/Menu/Create" class="btn btn-primary">İlk Menü Öğesini Ekle</a>
+            </div>
+        }
+    </div>
+</div>

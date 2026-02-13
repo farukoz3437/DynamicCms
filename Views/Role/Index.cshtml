@@ -1,0 +1,42 @@
+@model List<CmsPanel.ViewModels.RoleViewModel>
+@{
+    ViewData["Title"] = "Roller";
+}
+
+<div class="page-header">
+    <h2>Roller</h2>
+    <a href="/Role/Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Yeni Rol</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Rol Adı</th>
+                    <th>İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var role in Model)
+                {
+                    <tr>
+                        <td>
+                            <i class="bi bi-shield-lock"></i> <strong>@role.Name</strong>
+                            @if (role.Name == "Admin") { <span class="badge badge-warning">Sistem</span> }
+                        </td>
+                        <td>
+                            @if (role.Name != "Admin")
+                            {
+                                <form asp-action="Delete" asp-route-id="@role.Id" method="post" style="display:inline" onsubmit="return confirm('Bu rolü silmek istediğinize emin misiniz?')">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i> Sil</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

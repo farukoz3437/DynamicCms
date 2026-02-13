@@ -1,0 +1,56 @@
+﻿@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="dashboard-grid">
+    <div class="stat-card">
+        <div class="stat-icon" style="background: linear-gradient(135deg, #6366f1, #8b5cf6);">
+            <i class="bi bi-table"></i>
+        </div>
+        <div class="stat-info">
+            <span class="stat-label">Tablolar</span>
+            <span class="stat-value">@(ViewBag.TableCount ?? 0)</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background: linear-gradient(135deg, #06b6d4, #0ea5e9);">
+            <i class="bi bi-puzzle"></i>
+        </div>
+        <div class="stat-info">
+            <span class="stat-label">Componentler</span>
+            <span class="stat-value">@(ViewBag.ComponentCount ?? 0)</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background: linear-gradient(135deg, #f59e0b, #f97316);">
+            <i class="bi bi-file-earmark-richtext"></i>
+        </div>
+        <div class="stat-info">
+            <span class="stat-label">Sayfalar</span>
+            <span class="stat-value">@(ViewBag.PageCount ?? 0)</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background: linear-gradient(135deg, #10b981, #34d399);">
+            <i class="bi bi-translate"></i>
+        </div>
+        <div class="stat-info">
+            <span class="stat-label">Diller</span>
+            <span class="stat-value">@(ViewBag.LanguageCount ?? 0)</span>
+        </div>
+    </div>
+</div>
+
+<div class="card" style="margin-top: 2rem;">
+    <div class="card-header">
+        <h2>Hoş Geldiniz</h2>
+    </div>
+    <div class="card-body">
+        <p>CMS Panel'e hoş geldiniz. Sol menüden işlemlerinize ulaşabilirsiniz.</p>
+        <div style="display:flex;gap:1rem;margin-top:1rem;flex-wrap:wrap;">
+            <a href="/DynamicTable" class="btn btn-primary"><i class="bi bi-table"></i> Tablolar</a>
+            <a href="/Component" class="btn btn-secondary"><i class="bi bi-puzzle"></i> Componentler</a>
+            <a href="/Page" class="btn btn-secondary"><i class="bi bi-file-earmark-richtext"></i> Sayfalar</a>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,79 @@
+@model List<CmsPanel.Models.ContentEntry>
+@{
+    var table = ViewBag.Table as CmsPanel.Models.DynamicTable;
+    var defaultLang = ViewBag.DefaultLanguage as CmsPanel.Models.Language;
+    ViewData["Title"] = table?.DisplayName + " - İçerikler";
+}
+
+<div class="page-header">
+    <h2>@table?.DisplayName — İçerikler</h2>
+    <a href="/Content/Create?tableId=@table?.Id" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Yeni İçerik</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        @if (Model.Any())
+        {
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        @if (table?.Fields != null)
+                        {
+                            @foreach (var field in table.Fields.OrderBy(f => f.SortOrder).Take(4))
+                            {
+                                <th>@field.DisplayName</th>
+                            }
+                        }
+                        <th>Tarih</th>
+                        <th>İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var entry in Model)
+                    {
+                        <tr>
+                            <td>@entry.Id</td>
+                            @if (table?.Fields != null)
+                            {
+                                @foreach (var field in table.Fields.OrderBy(f => f.SortOrder).Take(4))
+                                {
+                                    var val = entry.FieldValues.FirstOrDefault(v => v.DynamicFieldId == field.Id && (v.LanguageId == null || v.LanguageId == defaultLang?.Id));
+                                    <td>
+                                        @if (field.FieldType == CmsPanel.Models.Enums.FieldType.Image && val?.Value != null)
+                                        {
+                                            <img src="@val.Value" style="height:40px;border-radius:4px" />
+                                        }
+                                        else
+                                        {
+                                            var displayVal = val?.Value ?? "-";
+                                            @(displayVal.Length > 50 ? displayVal.Substring(0, 50) + "..." : displayVal)
+                                        }
+                                    </td>
+                                }
+                            }
+                            <td>@entry.CreatedAt.ToString("dd.MM.yyyy")</td>
+                            <td>
+                                <div class="action-buttons">
+                                    <a href="/Content/Edit/@entry.Id" class="btn btn-sm btn-primary"><i class="bi bi-pencil"></i></a>
+                                    <form asp-action="Delete" asp-route-id="@entry.Id" method="post" style="display:inline" onsubmit="return confirm('Silmek istediğinize emin misiniz?')">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="bi bi-collection"></i>
+                <p>Henüz içerik eklenmedi</p>
+                <a href="/Content/Create?tableId=@table?.Id" class="btn btn-primary">İlk İçeriği Ekle</a>
+            </div>
+        }
+    </div>
+</div>

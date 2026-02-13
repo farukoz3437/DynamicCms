@@ -1,0 +1,104 @@
+@model CmsPanel.ViewModels.MenuItemViewModel
+@{
+    ViewData["Title"] = Model.Id > 0 ? "Menü Öğesi Düzenle" : "Yeni Menü Öğesi";
+    var pages = ViewBag.Pages as List<CmsPanel.Models.Page> ?? new List<CmsPanel.Models.Page>();
+    var tables = ViewBag.Tables as List<CmsPanel.Models.DynamicTable> ?? new List<CmsPanel.Models.DynamicTable>();
+    var parentMenuItems = ViewBag.ParentMenuItems as List<CmsPanel.Models.MenuItem> ?? new List<CmsPanel.Models.MenuItem>();
+    var roles = ViewBag.Roles as List<Microsoft.AspNetCore.Identity.IdentityRole> ?? new List<Microsoft.AspNetCore.Identity.IdentityRole>();
+}
+
+<div class="page-header">
+    <h2>@ViewData["Title"]</h2>
+    <a href="/Menu" class="btn btn-ghost"><i class="bi bi-arrow-left"></i> Geri</a>
+</div>
+
+<form asp-action="@(Model.Id > 0 ? "Edit" : "Create")" method="post">
+    <input type="hidden" asp-for="Id" />
+
+    <div class="card">
+        <div class="card-header"><h3>Menü Bilgileri</h3></div>
+        <div class="card-body">
+            <div class="form-row">
+                <div class="form-group">
+                    <label asp-for="Title">Başlık</label>
+                    <input asp-for="Title" class="form-control" required />
+                </div>
+                <div class="form-group">
+                    <label asp-for="Icon">İkon (bi-xxx)</label>
+                    <input asp-for="Icon" class="form-control" placeholder="bi-file-text" />
+                </div>
+                <div class="form-group">
+                    <label asp-for="SortOrder">Sıra</label>
+                    <input asp-for="SortOrder" type="number" class="form-control" />
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Sayfa Bağlantısı</label>
+                    <select asp-for="PageId" class="form-control">
+                        <option value="">— Yok —</option>
+                        @foreach (var p in pages) { <option value="@p.Id">@p.Name</option> }
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Tablo Bağlantısı</label>
+                    <select asp-for="DynamicTableId" class="form-control">
+                        <option value="">— Yok —</option>
+                        @foreach (var t in tables) { <option value="@t.Id">@t.DisplayName</option> }
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Üst Menü</label>
+                    <select asp-for="ParentId" class="form-control">
+                        <option value="">— Kök Menü —</option>
+                        @foreach (var m in parentMenuItems.Where(m => m.Id != Model.Id)) { <option value="@m.Id">@m.Title</option> }
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label asp-for="Url">Özel URL (isteğe bağlı)</label>
+                <input asp-for="Url" class="form-control" placeholder="/custom-page" />
+            </div>
+        </div>
+    </div>
+
+    <div class="card" style="margin-top:1rem">
+        <div class="card-header"><h3>Rol Yetkileri</h3></div>
+        <div class="card-body">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Rol</th>
+                        <th>Görüntüleme</th>
+                        <th>Ekleme</th>
+                        <th>Düzenleme</th>
+                        <th>Silme</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < roles.Count; i++)
+                    {
+                        var role = roles[i];
+                        var existing = Model.RolePermissions?.FirstOrDefault(r => r.RoleId == role.Id);
+                        <tr>
+                            <td>
+                                <strong>@role.Name</strong>
+                                <input type="hidden" name="RolePermissions[@i].RoleId" value="@role.Id" />
+                                <input type="hidden" name="RolePermissions[@i].RoleName" value="@role.Name" />
+                            </td>
+                            <td><input type="checkbox" name="RolePermissions[@i].CanView" value="true" @(existing?.CanView == true ? "checked" : "") /></td>
+                            <td><input type="checkbox" name="RolePermissions[@i].CanCreate" value="true" @(existing?.CanCreate == true ? "checked" : "") /></td>
+                            <td><input type="checkbox" name="RolePermissions[@i].CanEdit" value="true" @(existing?.CanEdit == true ? "checked" : "") /></td>
+                            <td><input type="checkbox" name="RolePermissions[@i].CanDelete" value="true" @(existing?.CanDelete == true ? "checked" : "") /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div style="margin-top:1rem;display:flex;gap:0.5rem">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Kaydet</button>
+        <a href="/Menu" class="btn btn-ghost">İptal</a>
+    </div>
+</form>

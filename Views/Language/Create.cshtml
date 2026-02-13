@@ -1,0 +1,35 @@
+@model CmsPanel.ViewModels.LanguageViewModel
+@{
+    ViewData["Title"] = "Yeni Dil";
+}
+
+<div class="page-header">
+    <h2>Yeni Dil</h2>
+    <a href="/Language" class="btn btn-ghost"><i class="bi bi-arrow-left"></i> Geri</a>
+</div>
+
+<form asp-action="Create" method="post">
+    <div class="card">
+        <div class="card-body">
+            <div asp-validation-summary="All" class="validation-summary"></div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label asp-for="Code">Dil Kodu</label>
+                    <input asp-for="Code" class="form-control" placeholder="fr" required />
+                    <small class="form-hint">ISO 639-1 kodu (ör: tr, en, de, fr)</small>
+                </div>
+                <div class="form-group">
+                    <label asp-for="Name">Dil Adı</label>
+                    <input asp-for="Name" class="form-control" placeholder="Français" required />
+                </div>
+            </div>
+            <div class="form-group" style="flex-direction:row;align-items:center;gap:0.5rem">
+                <input asp-for="IsDefault" type="checkbox" id="isDefault" />
+                <label for="isDefault" style="margin:0;cursor:pointer">Varsayılan Dil</label>
+            </div>
+        </div>
+    </div>
+    <div style="margin-top:1rem">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Ekle</button>
+    </div>
+</form>

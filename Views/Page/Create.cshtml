@@ -1,0 +1,34 @@
+@model CmsPanel.ViewModels.PageViewModel
+@{
+    ViewData["Title"] = "Yeni Sayfa";
+}
+
+<div class="page-header">
+    <h2>Yeni Sayfa</h2>
+    <a href="/Page" class="btn btn-ghost"><i class="bi bi-arrow-left"></i> Geri</a>
+</div>
+
+<form asp-action="Create" method="post">
+    <div class="card">
+        <div class="card-header"><h3>Sayfa Bilgileri</h3></div>
+        <div class="card-body">
+            <div class="form-row">
+                <div class="form-group">
+                    <label asp-for="Name">Sayfa Adı</label>
+                    <input asp-for="Name" class="form-control" placeholder="Ana Sayfa" required />
+                </div>
+                <div class="form-group">
+                    <label asp-for="Slug">Slug</label>
+                    <input asp-for="Slug" class="form-control" placeholder="ana-sayfa" required />
+                </div>
+            </div>
+            <div class="form-group" style="flex-direction:row;align-items:center;gap:0.5rem">
+                <input asp-for="IsPublished" type="checkbox" id="isPublished" />
+                <label for="isPublished" style="margin:0;cursor:pointer">Yayınla</label>
+            </div>
+        </div>
+    </div>
+    <div style="margin-top:1rem;">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Oluştur ve Page Builder'a Git</button>
+    </div>
+</form>

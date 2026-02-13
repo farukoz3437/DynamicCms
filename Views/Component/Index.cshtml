@@ -1,0 +1,43 @@
+@model List<CmsPanel.Models.ComponentDefinition>
+@{
+    ViewData["Title"] = "Componentler";
+}
+
+<div class="page-header">
+    <h2>Componentler</h2>
+    <a href="/Component/Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Yeni Component</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        @if (Model.Any())
+        {
+            <div class="component-grid">
+                @foreach (var comp in Model)
+                {
+                    <div class="component-card">
+                        <div class="component-icon"><i class="bi @(comp.Icon ?? "bi-puzzle")"></i></div>
+                        <h3>@comp.DisplayName</h3>
+                        <p>@(comp.Description ?? "—")</p>
+                        <span class="badge">@comp.Fields.Count alan</span>
+                        <div class="action-buttons" style="margin-top:0.75rem">
+                            <a href="/Component/Edit/@comp.Id" class="btn btn-sm btn-primary"><i class="bi bi-pencil"></i> Düzenle</a>
+                            <form asp-action="Delete" asp-route-id="@comp.Id" method="post" style="display:inline" onsubmit="return confirm('Silmek istediğinize emin misiniz?')">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="bi bi-puzzle"></i>
+                <p>Henüz component oluşturulmadı</p>
+                <a href="/Component/Create" class="btn btn-primary">İlk Component'i Oluştur</a>
+            </div>
+        }
+    </div>
+</div>

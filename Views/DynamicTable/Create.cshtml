@@ -1,0 +1,157 @@
+@model CmsPanel.ViewModels.DynamicTableViewModel
+@{
+    ViewData["Title"] = Model.Id > 0 ? "Tablo Düzenle" : "Yeni Tablo";
+    var allTables = ViewBag.AllTables as List<CmsPanel.Models.DynamicTable> ?? new List<CmsPanel.Models.DynamicTable>();
+}
+
+<div class="page-header">
+    <h2>@ViewData["Title"]</h2>
+    <a href="/DynamicTable" class="btn btn-ghost"><i class="bi bi-arrow-left"></i> Geri</a>
+</div>
+
+<form asp-action="@(Model.Id > 0 ? "Edit" : "Create")" method="post">
+    <input type="hidden" asp-for="Id" />
+
+    <div class="card">
+        <div class="card-header"><h3>Tablo Bilgileri</h3></div>
+        <div class="card-body">
+            <div class="form-row">
+                <div class="form-group">
+                    <label asp-for="Name">Tablo Adı (slug)</label>
+                    <input asp-for="Name" class="form-control" placeholder="haberler" required />
+                </div>
+                <div class="form-group">
+                    <label asp-for="DisplayName">Görünen Ad</label>
+                    <input asp-for="DisplayName" class="form-control" placeholder="Haberler" required />
+                </div>
+            </div>
+            <div class="form-group">
+                <label asp-for="Description">Açıklama</label>
+                <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" style="margin-top:1rem;">
+        <div class="card-header">
+            <h3>Alanlar</h3>
+            <button type="button" class="btn btn-sm btn-primary" onclick="addField()"><i class="bi bi-plus-lg"></i> Alan Ekle</button>
+        </div>
+        <div class="card-body">
+            <div id="fieldsContainer">
+                @if (Model.Fields != null)
+                {
+                    for (int i = 0; i < Model.Fields.Count; i++)
+                    {
+                        <div class="field-row" data-index="@i">
+                            <div class="form-row">
+                                <div class="form-group" style="flex:1">
+                                    <label>Alan Adı</label>
+                                    <input name="Fields[@i].FieldName" value="@Model.Fields[i].FieldName" class="form-control" required />
+                                </div>
+                                <div class="form-group" style="flex:1">
+                                    <label>Görünen Ad</label>
+                                    <input name="Fields[@i].DisplayName" value="@Model.Fields[i].DisplayName" class="form-control" required />
+                                </div>
+                                <div class="form-group" style="flex:0.8">
+                                    <label>Tip</label>
+                                    <select name="Fields[@i].FieldType" class="form-control" onchange="toggleRelation(this, @i)">
+                                        @foreach (var ft in Enum.GetValues<CmsPanel.Models.Enums.FieldType>())
+                                        {
+                                            <option value="@ft" selected="@(Model.Fields[i].FieldType == ft)">@ft</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="form-group" style="flex:0.8" id="relation_@i" style="@(Model.Fields[i].FieldType == CmsPanel.Models.Enums.FieldType.OneToOne || Model.Fields[i].FieldType == CmsPanel.Models.Enums.FieldType.OneToMany ? "" : "display:none")">
+                                    <label>İlişkili Tablo</label>
+                                    <select name="Fields[@i].RelatedTableId" class="form-control">
+                                        <option value="">Seçiniz</option>
+                                        @foreach (var t in allTables)
+                                        {
+                                            <option value="@t.Id" selected="@(Model.Fields[i].RelatedTableId == t.Id)">@t.DisplayName</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="form-group" style="flex:0.3;align-items:center;padding-top:1.5rem;">
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" name="Fields[@i].IsRequired" value="true" @(Model.Fields[i].IsRequired ? "checked" : "") />  Zorunlu
+                                    </label>
+                                </div>
+                                <div class="form-group" style="flex:0.3;align-items:center;padding-top:1.5rem;">
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" name="Fields[@i].IsLocalizable" value="true" @(Model.Fields[i].IsLocalizable ? "checked" : "") /> Çoklu Dil
+                                    </label>
+                                </div>
+                                <input type="hidden" name="Fields[@i].SortOrder" value="@i" />
+                                <button type="button" class="btn btn-sm btn-danger" style="align-self:center;margin-top:1rem;" onclick="this.closest('.field-row').remove();reindexFields()"><i class="bi bi-trash"></i></button>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+
+    <div style="margin-top:1rem;display:flex;gap:0.5rem;">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Kaydet</button>
+        <a href="/DynamicTable" class="btn btn-ghost">İptal</a>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+    var fieldIndex = @(Model.Fields?.Count ?? 0);
+    var allTables = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(allTables.Select(t => new { t.Id, t.DisplayName })));
+
+    function addField() {
+        var html = `<div class="field-row" data-index="${fieldIndex}">
+            <div class="form-row">
+                <div class="form-group" style="flex:1"><label>Alan Adı</label><input name="Fields[${fieldIndex}].FieldName" class="form-control" required /></div>
+                <div class="form-group" style="flex:1"><label>Görünen Ad</label><input name="Fields[${fieldIndex}].DisplayName" class="form-control" required /></div>
+                <div class="form-group" style="flex:0.8"><label>Tip</label>
+                    <select name="Fields[${fieldIndex}].FieldType" class="form-control" onchange="toggleRelation(this, ${fieldIndex})">
+                        <option value="Text">Text</option><option value="Number">Number</option><option value="Image">Image</option><option value="OneToOne">OneToOne</option><option value="OneToMany">OneToMany</option>
+                    </select>
+                </div>
+                <div class="form-group" style="flex:0.8;display:none" id="relation_${fieldIndex}"><label>İlişkili Tablo</label>
+                    <select name="Fields[${fieldIndex}].RelatedTableId" class="form-control">
+                        <option value="">Seçiniz</option>
+                        ${allTables.map(t => `<option value="${t.id}">${t.displayName}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="form-group" style="flex:0.3;align-items:center;padding-top:1.5rem;">
+                    <label class="checkbox-label"><input type="checkbox" name="Fields[${fieldIndex}].IsRequired" value="true" /> Zorunlu</label>
+                </div>
+                <div class="form-group" style="flex:0.3;align-items:center;padding-top:1.5rem;">
+                    <label class="checkbox-label"><input type="checkbox" name="Fields[${fieldIndex}].IsLocalizable" value="true" /> Çoklu Dil</label>
+                </div>
+                <input type="hidden" name="Fields[${fieldIndex}].SortOrder" value="${fieldIndex}" />
+                <button type="button" class="btn btn-sm btn-danger" style="align-self:center;margin-top:1rem;" onclick="this.closest('.field-row').remove();reindexFields()"><i class="bi bi-trash"></i></button>
+            </div>
+        </div>`;
+        document.getElementById('fieldsContainer').insertAdjacentHTML('beforeend', html);
+        fieldIndex++;
+    }
+
+    function toggleRelation(select, idx) {
+        var el = document.getElementById('relation_' + idx);
+        if (el) el.style.display = (select.value === 'OneToOne' || select.value === 'OneToMany') ? '' : 'none';
+    }
+
+    function reindexFields() {
+        var rows = document.querySelectorAll('.field-row');
+        rows.forEach((row, i) => {
+            row.querySelectorAll('[name]').forEach(el => {
+                el.name = el.name.replace(/\[\d+\]/, `[${i}]`);
+            });
+            var sortInput = row.querySelector('[name*="SortOrder"]');
+            if (sortInput) sortInput.value = i;
+            var relDiv = row.querySelector('[id^="relation_"]');
+            if (relDiv) relDiv.id = 'relation_' + i;
+            var select = row.querySelector('select[name*="FieldType"]');
+            if (select) select.setAttribute('onchange', `toggleRelation(this, ${i})`);
+        });
+        fieldIndex = rows.length;
+    }
+</script>
+}

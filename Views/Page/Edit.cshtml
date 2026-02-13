@@ -1,0 +1,239 @@
+@model CmsPanel.ViewModels.PageViewModel
+@{
+    ViewData["Title"] = "Page Builder — " + Model.Name;
+    var relationData = ViewBag.RelationData as Dictionary<int, List<(int Id, string Display)>> ?? new Dictionary<int, List<(int, string)>>();
+}
+
+<div class="page-header">
+    <h2><i class="bi bi-puzzle"></i> Page Builder — @Model.Name</h2>
+    <div style="display:flex;gap:0.5rem;align-items:center">
+        <span class="badge @(Model.IsPublished ? "badge-success" : "badge-warning")">@(Model.IsPublished ? "Yayında" : "Taslak")</span>
+        <code>/@Model.Slug</code>
+        <a href="/Page" class="btn btn-ghost"><i class="bi bi-arrow-left"></i> Geri</a>
+    </div>
+</div>
+
+<div class="page-builder">
+    <!-- Left panel: Available components -->
+    <div class="pb-sidebar">
+        <h3>Componentler</h3>
+        <p class="pb-hint">Sürükleyerek sayfaya ekleyin</p>
+        <div id="availableComponents" class="pb-component-list">
+            @foreach (var comp in Model.AvailableComponents)
+            {
+                <div class="pb-component-item" data-component-id="@comp.Id" draggable="true">
+                    <i class="bi @(comp.Icon ?? "bi-puzzle")"></i>
+                    <span>@comp.DisplayName</span>
+                    <button type="button" class="btn btn-xs btn-primary" onclick="addComponentToPage(@comp.Id)" title="Ekle">
+                        <i class="bi bi-plus"></i>
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Center: Page canvas -->
+    <div class="pb-canvas">
+        <h3>Sayfa İçeriği</h3>
+        <div id="pageCanvas" class="pb-drop-zone">
+            @if (!Model.Components.Any())
+            {
+                <div class="pb-empty" id="pbEmpty">
+                    <i class="bi bi-arrow-left-circle"></i>
+                    <p>Componentleri sürükleyin veya "+" butonuna tıklayın</p>
+                </div>
+            }
+            @foreach (var pc in Model.Components)
+            {
+                <div class="pb-placed-component" data-pc-id="@pc.Id">
+                    <div class="pb-comp-header">
+                        <div class="pb-comp-drag-handle"><i class="bi bi-grip-vertical"></i></div>
+                        <i class="bi @pc.ComponentIcon"></i>
+                        <span>@pc.ComponentName</span>
+                        <div class="pb-comp-actions">
+                            <button type="button" class="btn btn-xs btn-secondary" onclick="toggleComponentContent(@pc.Id)" title="İçerik"><i class="bi bi-pencil"></i></button>
+                            <button type="button" class="btn btn-xs btn-danger" onclick="removeComponent(@pc.Id)" title="Kaldır"><i class="bi bi-trash"></i></button>
+                        </div>
+                    </div>
+                    <div class="pb-comp-content" id="compContent_@pc.Id" style="display:none">
+                        <form onsubmit="saveComponentContent(event, @pc.Id)" enctype="multipart/form-data">
+                            @{
+                                var nonLocFields = pc.Fields.Where(f => !f.IsLocalizable).ToList();
+                                var locFields = pc.Fields.Where(f => f.IsLocalizable).ToList();
+                            }
+                            @if (nonLocFields.Any())
+                            {
+                                <div class="pb-field-section"><strong>Genel</strong></div>
+                                @foreach (var field in nonLocFields)
+                                {
+                                    var key = $"pc_{pc.Id}_field_{field.Id}";
+                                    var val = pc.FieldValues.FirstOrDefault(v => v.ComponentFieldDefinitionId == field.Id && v.LanguageId == null)?.Value;
+                                    <div class="form-group">
+                                        <label>@field.DisplayName</label>
+                                        @switch (field.FieldType)
+                                        {
+                                            case CmsPanel.Models.Enums.FieldType.Text:
+                                                <input type="text" name="@key" value="@val" class="form-control" />
+                                                break;
+                                            case CmsPanel.Models.Enums.FieldType.Number:
+                                                <input type="number" name="@key" value="@val" class="form-control" step="any" />
+                                                break;
+                                            case CmsPanel.Models.Enums.FieldType.Image:
+                                                if (!string.IsNullOrEmpty(val)) { <img src="@val" style="height:60px;border-radius:4px;margin-bottom:0.25rem" /> <input type="hidden" name="@(key)_existing" value="@val" /> }
+                                                <input type="file" name="@key" class="form-control" accept="image/*" />
+                                                break;
+                                            case CmsPanel.Models.Enums.FieldType.OneToOne:
+                                                var items1 = relationData.ContainsKey(field.Id)
+                                                ? relationData[field.Id]
+                                                : new List<(int Id, string Display)>();
+                                                <select name="@key" class="form-control"><option value="">Seçiniz</option>@foreach(var it in items1){<option value="@it.Id" selected="@(val==it.Id.ToString())">@it.Display</option>}</select>
+                                                break;
+                                            case CmsPanel.Models.Enums.FieldType.OneToMany:
+                                               
+                                            var items2 = relationData.ContainsKey(field.Id)
+                                            ? relationData[field.Id]
+                                            : new List<(int Id, string Display)>();
+                                                var selIds = val?.Split(',').Select(s=>s.Trim()).ToList() ?? new List<string>();
+                                                <select name="@key" class="form-control" multiple style="min-height:80px">@foreach(var it in items2){<option value="@it.Id" selected="@selIds.Contains(it.Id.ToString())">@it.Display</option>}</select>
+                                                break;
+                                        }
+                                    </div>
+                                }
+                            }
+                            @if (locFields.Any())
+                            {
+                                <div class="pb-field-section"><strong>Çoklu Dil</strong></div>
+                                <div class="lang-tabs">
+                                    @foreach (var lang in Model.Languages)
+                                    {
+                                        <button type="button" class="lang-tab @(lang.IsDefault?"active":"")" onclick="switchPbLangTab('pc@(pc.Id)', '@lang.Id', this)">@lang.Code.ToUpper()</button>
+                                    }
+                                </div>
+                                @foreach (var lang in Model.Languages)
+                                {
+                                    <div class="lang-panel @(lang.IsDefault?"active":"")" id="pc@(pc.Id)_lang_@lang.Id">
+                                        @foreach (var field in locFields)
+                                        {
+                                            var key = $"pc_{pc.Id}_field_{field.Id}_lang_{lang.Id}";
+                                            var val = pc.FieldValues.FirstOrDefault(v => v.ComponentFieldDefinitionId == field.Id && v.LanguageId == lang.Id)?.Value;
+                                            <div class="form-group">
+                                                <label>@field.DisplayName</label>
+                                                @switch (field.FieldType)
+                                                {
+                                                    case CmsPanel.Models.Enums.FieldType.Text:
+                                                        <input type="text" name="@key" value="@val" class="form-control" />
+                                                        break;
+                                                    case CmsPanel.Models.Enums.FieldType.Number:
+                                                        <input type="number" name="@key" value="@val" class="form-control" step="any" />
+                                                        break;
+                                                    case CmsPanel.Models.Enums.FieldType.Image:
+                                                        if (!string.IsNullOrEmpty(val)) { <img src="@val" style="height:60px;border-radius:4px;margin-bottom:0.25rem" /> <input type="hidden" name="@(key)_existing" value="@val" /> }
+                                                        <input type="file" name="@key" class="form-control" accept="image/*" />
+                                                        break;
+                                                    default:
+                                                        <input type="text" name="@key" value="@val" class="form-control" />
+                                                        break;
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                            }
+                            <button type="submit" class="btn btn-sm btn-primary" style="margin-top:0.5rem"><i class="bi bi-check-lg"></i> Kaydet</button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    // Sortable for page canvas
+    var canvas = document.getElementById('pageCanvas');
+    if (canvas) {
+        new Sortable(canvas, {
+            handle: '.pb-comp-drag-handle',
+            animation: 150,
+            ghostClass: 'pb-ghost',
+            onEnd: function() { reorderComponents(); }
+        });
+    }
+
+    function addComponentToPage(compId) {
+        fetch('/Page/AddComponent', {
+            method: 'POST',
+            headers: {'Content-Type':'application/x-www-form-urlencoded'},
+            body: 'pageId=@Model.Id&componentDefinitionId=' + compId
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) { location.reload(); }
+        });
+    }
+
+    function removeComponent(pcId) {
+        if (!confirm('Bu component\'i kaldırmak istediğinize emin misiniz?')) return;
+        fetch('/Page/RemoveComponent', {
+            method: 'POST',
+            headers: {'Content-Type':'application/x-www-form-urlencoded'},
+            body: 'pageComponentId=' + pcId
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                document.querySelector(`[data-pc-id="${pcId}"]`).remove();
+            }
+        });
+    }
+
+    function reorderComponents() {
+        var items = [];
+        document.querySelectorAll('.pb-placed-component').forEach((el, i) => {
+            items.push({ id: parseInt(el.dataset.pcId), sortOrder: i });
+        });
+        fetch('/Page/ReorderComponents', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify(items)
+        });
+    }
+
+    function toggleComponentContent(pcId) {
+        var el = document.getElementById('compContent_' + pcId);
+        el.style.display = el.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function saveComponentContent(e, pcId) {
+        e.preventDefault();
+        var form = e.target;
+        var formData = new FormData(form);
+        formData.append('pageComponentId', pcId);
+        fetch('/Page/SaveComponentContent', { method: 'POST', body: formData })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                showToast('İçerik kaydedildi!');
+            }
+        });
+    }
+
+    function switchPbLangTab(prefix, langId, btn) {
+        var parent = btn.closest('.pb-comp-content');
+        parent.querySelectorAll('.lang-tab').forEach(t => t.classList.remove('active'));
+        parent.querySelectorAll('.lang-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(prefix + '_lang_' + langId).classList.add('active');
+    }
+
+    function showToast(msg) {
+        var t = document.createElement('div');
+        t.className = 'toast-msg';
+        t.innerHTML = '<i class="bi bi-check-circle"></i> ' + msg;
+        document.body.appendChild(t);
+        setTimeout(() => { t.classList.add('show'); }, 10);
+        setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 2500);
+    }
+</script>
+}

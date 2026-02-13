@@ -1,0 +1,35 @@
+@model List<CmsPanel.ViewModels.MenuItemViewModel>
+
+@if (Model != null && Model.Any())
+{
+    <div class="nav-section-title">Dinamik Menü</div>
+    @foreach (var item in Model)
+    {
+        if (item.Children != null && item.Children.Any())
+        {
+            <div class="nav-group">
+                <a href="@item.Url" class="nav-item">
+                    <i class="bi @item.Icon"></i>
+                    <span>@item.Title</span>
+                    <i class="bi bi-chevron-down nav-arrow"></i>
+                </a>
+                <div class="nav-submenu">
+                    @foreach (var child in item.Children)
+                    {
+                        <a href="@child.Url" class="nav-item sub-item">
+                            <i class="bi @child.Icon"></i>
+                            <span>@child.Title</span>
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <a href="@item.Url" class="nav-item">
+                <i class="bi @item.Icon"></i>
+                <span>@item.Title</span>
+            </a>
+        }
+    }
+}
